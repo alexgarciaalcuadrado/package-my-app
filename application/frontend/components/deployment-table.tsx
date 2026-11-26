@@ -29,7 +29,12 @@ export function DeploymentTable({
                 {deployment.service_name}
               </td>
               <td className="px-5 py-4 font-mono text-xs text-slate-600">
-                {deployment.version}
+                <Link
+                  href={`/deployments/${deployment.id}`}
+                  className="hover:text-indigo-700 hover:underline"
+                >
+                  {deployment.version}
+                </Link>
               </td>
               <td className="px-5 py-4">
                 <StatusBadge status={deployment.status} />

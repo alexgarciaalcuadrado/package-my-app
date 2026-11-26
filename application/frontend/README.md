@@ -1,26 +1,27 @@
-# Package My App deployment monitor
+# Package My App dashboard
 
-A small Next.js dashboard for checking service deployment status and browsing
-deployment history. The current UI uses local sample data; it does not yet call
-the FastAPI backend.
+The Next.js dashboard reads service, deployment, and health data from the
+FastAPI backend. It refreshes API data every 15 seconds.
 
-## Development
+## Run
 
-```bash
+Start the backend first (see the project-level README), then from this
+directory:
+
+```powershell
 npm install
 npm run dev
 ```
 
-## Validation and formatting
+By default the frontend requests `http://localhost:8000`. Set
+`NEXT_PUBLIC_API_BASE_URL` before starting Next.js to use a different backend
+URL.
 
-```bash
+## Checks
+
+```powershell
 npm run lint
 npm run typecheck
 npm run build
-npm run format
 npm run format:check
 ```
-
-TypeScript strict mode and Tailwind CSS are enabled. Route pages live under
-`app/`, shared UI under `components/`, API types/formatters under `lib/`, and
-preview data under `mocks/`.

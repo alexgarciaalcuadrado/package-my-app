@@ -1,19 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { ApiFeedback } from "@/components/api-feedback";
 import { DeploymentTable } from "@/components/deployment-table";
 import { PageHeading } from "@/components/page-heading";
 import { StatusBadge } from "@/components/status-badge";
-import { deployments } from "@/mocks/deployments";
-import { services } from "@/mocks/services";
-
-function getLatestDeployment(serviceId: number) {
-  return deployments.find((deployment) => deployment.service_id === serviceId);
-}
+import { useDeployments, useServices } from "@/lib/store";
 
 export default function DashboardPage() {
-  const succeeded = deployments.filter(
-    (deployment) => deployment.status === "succeeded",
-  ).length;
+  const serviceRequest = useServices();
+  const deploymentRequest = useDeployments();
+  const services = serviceRequest.data ?? [];
+  const deployments = deploymentRequest.data ?? [];
   const latest = deployments[0];
+  const errors = [serviceRequest.error, deploymentRequest.error]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <>
@@ -21,6 +23,10 @@ export default function DashboardPage() {
         eyebrow="Deployment overview"
         title="Good morning, Alex"
         description="A quick read on what's running and how your latest deployments are doing."
+      />
+      <ApiFeedback
+        loading={serviceRequest.loading || deploymentRequest.loading}
+        error={errors || null}
       />
 
       <section
@@ -30,31 +36,39 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Tracked services</p>
           <p className="mt-3 text-3xl font-bold tracking-tight">
-            {services.length}
+            {serviceRequest.data ? services.length : "—"}
           </p>
-          <p className="mt-1 text-xs text-slate-400">Across dev environment</p>
+          <p className="mt-1 text-xs text-slate-400">Across all environments</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
             Successful deployments
           </p>
-          <p className="mt-3 text-3xl font-bold tracking-tight">{succeeded}</p>
-          <p className="mt-1 text-xs text-slate-400">In the sample history</p>
+          <p className="mt-3 text-3xl font-bold tracking-tight">
+            {deploymentRequest.data
+              ? deployments.filter(
+                  (deployment) => deployment.status === "succeeded",
+                ).length
+              : "—"}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">In recent history</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Latest activity</p>
-          <p className="mt-3 text-lg font-bold tracking-tight">
-            {latest.service_name}
+          <p className="mt-3 truncate text-lg font-bold tracking-tight">
+            {latest?.service_name ?? "No deployments"}
           </p>
-          <div className="mt-2">
-            <StatusBadge status={latest.status} />
-          </div>
+          {latest && (
+            <div className="mt-2">
+              <StatusBadge status={latest.status} />
+            </div>
+          )}
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Data source</p>
-          <p className="mt-3 text-lg font-bold tracking-tight">Local preview</p>
+          <p className="mt-3 text-lg font-bold tracking-tight">FastAPI</p>
           <p className="mt-1 text-xs text-slate-400">
-            Backend integration pending
+            Refreshes every 15 seconds
           </p>
         </div>
       </section>
@@ -81,7 +95,9 @@ export default function DashboardPage() {
         </div>
         <div className="grid gap-4 xl:grid-cols-3">
           {services.map((service) => {
-            const deployment = getLatestDeployment(service.id);
+            const deployment = deployments.find(
+              (item) => item.service_id === service.id,
+            );
 
             return (
               <article

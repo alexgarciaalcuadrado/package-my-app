@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
+import { StoreProvider } from "@/lib/store/provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +20,13 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        {/* redux's configureStore uses Math.random(), which must not be
+            evaluated during prerender with cacheComponents. */}
+        <Suspense fallback={null}>
+          <StoreProvider>
+            <AppShell>{children}</AppShell>
+          </StoreProvider>
+        </Suspense>
       </body>
     </html>
   );

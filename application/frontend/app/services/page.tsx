@@ -1,16 +1,22 @@
+"use client";
+
 import { PageHeading } from "@/components/page-heading";
-import { services } from "@/mocks/services";
+import { ApiFeedback } from "@/components/api-feedback";
+import { useServices } from "@/lib/store";
 
 export default function ServicesPage() {
+  const { data: services, loading, error } = useServices();
+
   return (
     <>
       <PageHeading
         eyebrow="Inventory"
         title="Services"
-        description="Repositories currently represented in the deployment monitor."
+        description="Repositories currently registered with the deployment API."
       />
+      <ApiFeedback loading={loading} error={error} />
       <div className="grid gap-4 xl:grid-cols-2">
-        {services.map((service) => (
+        {(services ?? []).map((service) => (
           <article
             key={service.id}
             className="rounded-xl border border-slate-200 bg-white p-5"
