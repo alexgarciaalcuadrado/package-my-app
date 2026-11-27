@@ -1,10 +1,14 @@
+from datetime import datetime, timezone
 from time import monotonic
-
-from fastapi import FastAPI, HTTPException, Query
+from sqlalchemy import select, text, insert
+import uuid
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session, joinedload
 
-from mock_data import deployments, services
-from schemas import Deployment, DeploymentStatus, Health, Service
+from app.db import get_db
+from app import models, schemas
+
 
 app = FastAPI(title="Package My App API", version="0.1.0")
 started_at = monotonic()
@@ -18,40 +22,71 @@ app.add_middleware(
 )
 
 
-@app.get("/health", response_model=Health)
-def get_health() -> Health:
-    return Health(
-        status="ok",
-        database="not_configured",
-        version=app.version,
-        uptime_seconds=int(monotonic() - started_at),
+@app.get("/health")
+def health(db: Session = Depends(get_db)):
+    try:
+        # TODO: implement query to check database health
+        db.execute(text("select 1"))
+        return {"status": "ok", "database": "ok"}
+    except Exception:
+        raise HTTPException(
+            503, detail={"status": "degraded", "database": "down"})
+
+
+@app.get("/api/services", response_model=list[schemas.ServiceOut])
+def list_services(db: Session = Depends(get_db)):
+    return db.scalars(select(models.Service).order_by(models.Service.name)).all()
+
+
+@app.get("/api/deployments", response_model=list[schemas.DeploymentOut])
+def list_deployments(service_uuid: str | None = None, status: str | None = None,
+                     limit: int = 50, db: Session = Depends(get_db)):
+    q = select(models.Deployment).options(joinedload(models.Deployment.service)).order_by(
+        models.Deployment.started_at.desc()).limit(limit)
+    if service_uuid:
+        q = q.where(models.Deployment.service_uuid == service_uuid)
+    if status:
+        q = q.where(models.Deployment.status == status)
+    return db.scalars(q).all()
+
+
+@app.post(
+    "/api/deployments",
+    response_model=schemas.DeploymentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_deployment(payload: schemas.DeploymentCreate, db: Session = Depends(get_db)) -> models.Deployment:
+    service = db.scalars(select(models.Service).where(
+        models.Service.uuid == payload.service_uuid)).first()
+
+    if service is None:
+        raise HTTPException(status_code=404, detail="Service not found")
+
+    now = datetime.now(timezone.utc)
+    finished = payload.status in ("succeeded", "failed", "rolled_back")
+    deployment = models.Deployment(
+        uuid=uuid.uuid4(),
+        service_uuid=service.uuid,
+        version=payload.version,
+        status=payload.status,
+        commit_sha=payload.commit_sha,
+        triggered_by=payload.triggered_by,
+        started_at=now,
+        finished_at=now if finished else None,
     )
+    db.add(deployment)
+    db.commit()
+    db.refresh(deployment)
+    return deployment
 
 
-@app.get("/api/services", response_model=list[Service])
-def get_services() -> list[Service]:
-    return services
-
-
-@app.get("/api/deployments", response_model=list[Deployment])
-def get_deployments(
-    service_id: int | None = None,
-    deployment_status: DeploymentStatus | None = Query(
-        default=None, alias="status"
-    ),
-    limit: int = Query(default=100, ge=1, le=500),
-) -> list[Deployment]:
-    results = deployments
-    if service_id is not None:
-        results = [item for item in results if item.service_id == service_id]
-    if deployment_status is not None:
-        results = [item for item in results if item.status == deployment_status]
-    return sorted(results, key=lambda item: item.started_at, reverse=True)[:limit]
-
-
-@app.get("/api/deployments/{deployment_id}", response_model=Deployment)
-def get_deployment(deployment_id: int) -> Deployment:
-    for deployment in deployments:
-        if deployment.id == deployment_id:
-            return deployment
-    raise HTTPException(status_code=404, detail="Deployment not found")
+@app.get("/api/deployments/{deployment_uuid}", response_model=schemas.DeploymentOut)
+def get_deployment(deployment_uuid: str, db: Session = Depends(get_db)) -> models.Deployment:
+    deployment = db.scalars(
+        select(models.Deployment)
+        .options(joinedload(models.Deployment.service))
+        .where(models.Deployment.uuid == deployment_uuid)
+    ).first()
+    if deployment is None:
+        raise HTTPException(status_code=404, detail="Deployment not found")
+    return deployment

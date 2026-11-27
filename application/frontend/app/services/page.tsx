@@ -18,7 +18,7 @@ export default function ServicesPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         {(services ?? []).map((service) => (
           <article
-            key={service.id}
+            key={service.uuid}
             className="rounded-xl border border-slate-200 bg-white p-5"
           >
             <div className="flex items-center gap-3">

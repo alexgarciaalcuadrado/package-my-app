@@ -25,12 +25,12 @@ export default function DeploymentDetailPage() {
 }
 
 function DeploymentDetailContent() {
-  const { id } = useParams<{ id: string }>();
+  const { uuid } = useParams<{ uuid: string }>();
   const {
     data: deployment,
     loading,
     error,
-  } = useApiData<Deployment>(`/api/deployments/${id}`);
+  } = useApiData<Deployment>(`/api/deployments/${uuid}`);
 
   return (
     <>
@@ -45,7 +45,7 @@ function DeploymentDetailContent() {
       </Link>
       <PageHeading
         eyebrow="Deployment details"
-        title={deployment?.service_name ?? `Deployment ${id}`}
+        title={deployment?.service_name ?? `Deployment ${uuid}`}
         description="Details returned by the deployment API."
       />
       <ApiFeedback loading={loading} error={error} />

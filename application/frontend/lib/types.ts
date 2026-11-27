@@ -2,7 +2,7 @@ export type DeploymentStatus =
   "pending" | "in_progress" | "succeeded" | "failed" | "rolled_back";
 
 export interface Service {
-  id: number;
+  uuid: string;
   name: string;
   repo_url: string;
   environment: string;
@@ -10,8 +10,8 @@ export interface Service {
 }
 
 export interface Deployment {
-  id: number;
-  service_id: number;
+  uuid: string;
+  service_uuid: string;
   service_name: string;
   version: string;
   status: DeploymentStatus;

@@ -16,27 +16,27 @@ const statusOptions: { value: DeploymentStatus; label: string }[] = [
 ];
 
 interface FilterState {
-  serviceId: string;
+  serviceUuid: string;
   deploymentStatus: DeploymentStatus | "";
 }
 
 type FilterAction =
-  | { type: "setService"; serviceId: string }
+  | { type: "setService"; serviceUuid: string }
   | { type: "setStatus"; deploymentStatus: DeploymentStatus | "" };
 
 function filterReducer(state: FilterState, action: FilterAction): FilterState {
   switch (action.type) {
     case "setService":
-      return { ...state, serviceId: action.serviceId };
+      return { ...state, serviceUuid: action.serviceUuid };
     case "setStatus":
       return { ...state, deploymentStatus: action.deploymentStatus };
   }
 }
 
 export default function DeploymentsPage() {
-  const [{ serviceId, deploymentStatus }, dispatch] = useReducer(
+  const [{ serviceUuid, deploymentStatus }, dispatch] = useReducer(
     filterReducer,
-    { serviceId: "", deploymentStatus: "" },
+    { serviceUuid: "", deploymentStatus: "" },
   );
   const { data: allDeployments, loading, error } = useDeployments();
   const { data: services } = useServices();
@@ -45,10 +45,10 @@ export default function DeploymentsPage() {
     () =>
       (allDeployments ?? []).filter(
         (item) =>
-          (!serviceId || String(item.service_id) === serviceId) &&
+          (!serviceUuid || item.service_uuid === serviceUuid) &&
           (!deploymentStatus || item.status === deploymentStatus),
       ),
-    [allDeployments, serviceId, deploymentStatus],
+    [allDeployments, serviceUuid, deploymentStatus],
   );
 
   return (
@@ -73,15 +73,15 @@ export default function DeploymentsPage() {
             </label>
             <select
               id="service-filter"
-              value={serviceId}
+              value={serviceUuid}
               onChange={(event) =>
-                dispatch({ type: "setService", serviceId: event.target.value })
+                dispatch({ type: "setService", serviceUuid: event.target.value })
               }
               className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
             >
               <option value="">All services</option>
               {(services ?? []).map((service) => (
-                <option key={service.id} value={service.id}>
+                <option key={service.uuid} value={service.uuid}>
                   {service.name}
                 </option>
               ))}

@@ -96,12 +96,12 @@ export default function DashboardPage() {
         <div className="grid gap-4 xl:grid-cols-3">
           {services.map((service) => {
             const deployment = deployments.find(
-              (item) => item.service_id === service.id,
+              (item) => item.service_uuid === service.uuid,
             );
 
             return (
               <article
-                key={service.id}
+                key={service.uuid}
                 className="rounded-xl border border-slate-200 bg-white p-5"
               >
                 <div className="flex items-start justify-between gap-3">

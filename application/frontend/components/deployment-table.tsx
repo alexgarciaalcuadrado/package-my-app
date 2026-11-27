@@ -24,13 +24,13 @@ export function DeploymentTable({
         </thead>
         <tbody className="divide-y divide-slate-100">
           {items.map((deployment) => (
-            <tr key={deployment.id} className="transition hover:bg-slate-50/80">
+            <tr key={deployment.uuid} className="transition hover:bg-slate-50/80">
               <td className="px-5 py-4 font-medium text-slate-800">
                 {deployment.service_name}
               </td>
               <td className="px-5 py-4 font-mono text-xs text-slate-600">
                 <Link
-                  href={`/deployments/${deployment.id}`}
+                  href={`/deployments/${deployment.uuid}`}
                   className="hover:text-indigo-700 hover:underline"
                 >
                   {deployment.version}
