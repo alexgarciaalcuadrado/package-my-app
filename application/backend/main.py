@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from time import monotonic
+from contextlib import asynccontextmanager
 from sqlalchemy import select, text, insert
 import uuid
 from fastapi import Depends, FastAPI, HTTPException, Query, status
@@ -8,9 +9,16 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db import get_db
 from app import models, schemas
+from app.db import Base, engine
 
 
-app = FastAPI(title="Package My App API", version="0.1.0")
+@asynccontextmanager
+# Create db tables on startup
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+app = FastAPI(title="Package My App API", version="0.1.1", lifespan=lifespan)
 started_at = monotonic()
 
 app.add_middleware(
